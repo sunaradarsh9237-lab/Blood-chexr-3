@@ -1,0 +1,994 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>BLOOD CHEXR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column, phone first. Login card, then sticky header, coin card, patient picker, packages, searchable tests, bottom booking bar. */
+:root{
+  --bg:#F5F6F8;
+  --surface:#FFFFFF;
+  --ink:#16202E;
+  --muted:#596478;
+  --line:#E0E4EA;
+  --accent:#C4122F;
+  --accent-ink:#FFFFFF;
+  --accent-soft:#FCE9EC;
+  --ok:#17744D;
+  --gold:#B97A0B;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E131B;--surface:#171E29;--ink:#EDF0F5;--muted:#9BA6B9;--line:#273141;
+    --accent:#E5384F;--accent-ink:#FFFFFF;--accent-soft:#34161D;--ok:#4CC38A;--gold:#E3B341;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E131B;--surface:#171E29;--ink:#EDF0F5;--muted:#9BA6B9;--line:#273141;
+  --accent:#E5384F;--accent-ink:#FFFFFF;--accent-soft:#34161D;--ok:#4CC38A;--gold:#E3B341;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 110px;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.wrap{max-width:640px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Login */
+#login{padding-block:32px 24px}
+.brand{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-bottom:24px}
+.brand svg{width:84px;height:84px}
+.brand h1{font-size:1.7rem;letter-spacing:.02em}
+.brand p{margin:0;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+form{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field .lbl{font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.input{width:100%;min-width:0;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.phone{display:flex;gap:8px}
+.phone .cc{display:flex;align-items:center;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600}
+.phone .input{flex:1}
+.phone .btn{flex:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;justify-content:center;padding:11px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink);cursor:pointer}
+.seg input:checked+label{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.seg input:focus-visible+label{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.wa{background:#1FA855;color:#fff}
+.err{color:var(--accent);font-size:.9rem;min-height:1.2em;margin:0}
+.fine{color:var(--muted);font-size:.85rem;margin:0}
+
+/* App header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding-block:12px;border-bottom:1px solid var(--line)}
+.top .inner{display:flex;align-items:center;gap:10px}
+.top svg{width:38px;height:38px;flex:none}
+.top .name{flex:1;min-width:0}
+.top .name b{display:block;font-family:var(--font-display);font-size:1.05rem;letter-spacing:.02em}
+.top .name span{display:block;font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:6px}
+
+main{padding-block:18px;display:flex;flex-direction:column;gap:18px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sec-h h2{font-size:1.15rem}
+.sec-h span{color:var(--muted);font-size:.85rem}
+
+/* Coins */
+.coin-top{display:flex;align-items:center;gap:12px}
+.coin-ico{width:42px;height:42px;flex:none}
+.coin-top b{font-family:var(--font-display);font-size:1.7rem;font-variant-numeric:tabular-nums;line-height:1}
+.coin-top span{display:block;color:var(--muted);font-size:.85rem}
+.rules{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem}
+.coin-note{margin:8px 0 0;color:var(--ok);font-weight:600;font-size:.9rem}
+
+/* Packages */
+.pkg{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.pkg.big{border-color:var(--accent)}
+.pkg .tag{align-self:flex-start;background:var(--accent);color:var(--accent-ink);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:6px}
+.pkg h3{font-size:1.25rem}
+.pkg .incl{margin:0;color:var(--muted);font-size:.9rem}
+.pkg details summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:.9rem}
+.pkg details ul{margin:8px 0 0;padding-left:18px;font-size:.9rem}
+.pkg .price-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.price{font-family:var(--font-display);font-weight:700;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.mrp{color:var(--muted);text-decoration:line-through;font-size:.95rem;margin-left:8px;font-variant-numeric:tabular-nums}
+.save{color:var(--ok);font-weight:600;font-size:.85rem}
+
+/* Test list */
+.search{margin-bottom:10px}
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+ul.list li{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+.t-info{flex:1;min-width:0}
+.t-info b{display:block;font-weight:600}
+.t-info small{color:var(--muted)}
+.t-price{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-price small{display:block;color:var(--muted);font-weight:500;font-size:.7rem;text-align:right;letter-spacing:.05em}
+.add{min-width:78px;padding:8px 12px;border:1.5px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font-weight:600;cursor:pointer}
+.add[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);font-size:.9rem;font-weight:500;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.addm{border-style:dashed;color:var(--accent);border-color:var(--accent)}
+.fast{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:.72rem;font-weight:600}
+textarea.input{resize:vertical;min-height:80px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.card h3{font-size:1.05rem}
+.contact{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+
+/* Bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--line);
+  padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+.bar .inner{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar .sum b{display:block;font-family:var(--font-display);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.bar .sum span{font-size:.85rem;color:var(--muted)}
+
+/* Review */
+.review{display:flex;flex-direction:column;gap:16px;padding-block:18px}
+.items{list-style:none;margin:0;padding:0}
+.items li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.items li:first-child{border-top:0}
+.items .n{flex:1;min-width:0}
+.items .p{font-variant-numeric:tabular-nums;font-weight:600}
+.items button{border:0;background:none;color:var(--accent);cursor:pointer;font-size:1.2rem;padding:4px 8px}
+.grp{padding:12px 0;border-top:1px solid var(--line)}
+.grp:first-child{border-top:0;padding-top:0}
+.grp:last-child{padding-bottom:0}
+.grp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px}
+.grp-h span{color:var(--muted);font-size:.85rem;white-space:nowrap}
+.rows{display:flex;flex-direction:column;gap:8px;font-variant-numeric:tabular-nums}
+.rows .r{display:flex;justify-content:space-between;gap:10px}
+.rows .r.ok span:last-child{color:var(--ok);font-weight:600}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem;padding-top:12px;margin-top:4px;border-top:2px solid var(--ink);font-variant-numeric:tabular-nums}
+.check{display:flex;align-items:center;gap:10px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.check input:disabled+span{color:var(--muted)}
+.offers{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px}
+.offer b{letter-spacing:.06em;display:block}
+.offer small{color:var(--muted)}
+.offer button{flex:none;padding:7px 12px;border:1.5px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font-weight:600;cursor:pointer}
+dl.det{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+dl.det dt{color:var(--muted)}
+dl.det dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.numshow{font-weight:700;user-select:all}
+.visit{margin:0 0 6px;color:var(--muted);font-size:.9rem}
+.rebook{margin-top:12px;width:100%}
+.hcoin{margin:8px 0 0;color:var(--ok);font-weight:600;font-size:.88rem}
+.ver{text-align:center;margin-top:16px;font-size:.8rem;letter-spacing:.06em}
+/* Spin wheel */
+.spin{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.spin .sec-h{width:100%;margin:0}
+.wheel-box{position:relative;width:240px;height:240px;max-width:100%}
+.wheel-box::before{content:"";position:absolute;left:50%;top:-4px;transform:translateX(-50%);border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--ink);z-index:2}
+.wheel{width:100%;height:100%;border-radius:50%;border:6px solid var(--gold);position:relative;transition:transform 4s cubic-bezier(.15,.8,.15,1);
+  background:conic-gradient(#C4122F 0 45deg,#1F3A5F 45deg 90deg,#C4122F 90deg 135deg,#1F3A5F 135deg 180deg,#C4122F 180deg 225deg,#1F3A5F 225deg 270deg,#C4122F 270deg 315deg,#1F3A5F 315deg 360deg)}
+.wheel span{position:absolute;left:50%;top:50%;width:60px;margin:-10px 0 0 -30px;color:#fff;font-weight:700;font-size:.85rem;line-height:20px;text-align:center}
+.spin-res{margin:0;min-height:1.5em;font-weight:700;color:var(--ok)}
+.spin .btn:disabled{opacity:.55;cursor:default}
+/* Animations, version 4.0.0. Sab animations ek baar chalti hain aur visible state par ruk jaati hain. */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes coinSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@keyframes tick{from{transform:scale(1.12)}to{transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.add,.chip,.seg label,.offer button,.input{transition:transform .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,filter .15s ease}
+  .btn:active,.add:active,.chip:active,.offer button:active{transform:scale(.96)}
+  .brand svg{animation:pop .7s cubic-bezier(.2,.8,.2,1) both}
+  .brand h1{animation:rise .5s .15s ease both}
+  .brand p,.brand .ver{animation:rise .5s .25s ease both}
+  #login .card{animation:rise .55s .3s ease both}
+  main > *,.review > *{animation:rise .5s ease both}
+  main > *:nth-child(2){animation-delay:.08s}
+  main > *:nth-child(3){animation-delay:.16s}
+  main > *:nth-child(4){animation-delay:.24s}
+  #pkgCard .pkg:nth-child(2){animation:rise .5s .06s ease both}
+  #pkgCard .pkg:nth-child(3){animation:rise .5s .12s ease both}
+  #pkgCard .pkg:nth-child(4){animation:rise .5s .18s ease both}
+  #pkgCard .pkg:nth-child(5){animation:rise .5s .24s ease both}
+  #pkgCard .pkg:nth-child(6){animation:rise .5s .3s ease both}
+  .tag{animation:pop .5s .25s ease both}
+  .coin-ico{animation:coinSpin 1.2s ease-out .4s both}
+  ul.list li{animation:fadeIn .35s ease both}
+  .bar{animation:slideUp .4s cubic-bezier(.2,.8,.2,1) both}
+  .total{animation:fadeIn .4s .1s ease both}
+  .err:not(:empty){animation:fadeIn .3s ease both}
+  #coinNote:not([hidden]){animation:rise .5s ease both}
+  .chip[aria-pressed="true"],.add[aria-pressed="true"]{animation:tick .25s ease}
+  .seg input:checked+label{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 96 96">
+    <rect width="96" height="96" rx="24" fill="var(--accent)"/>
+    <path d="M48 16c-9 12-21 26-21 40a21 21 0 0 0 42 0c0-14-12-28-21-40z" fill="#fff"/>
+    <rect x="43" y="40" width="10" height="26" rx="2.5" fill="var(--accent)"/>
+    <rect x="35" y="48" width="26" height="10" rx="2.5" fill="var(--accent)"/>
+  </symbol>
+  <symbol id="coin" viewBox="0 0 40 40">
+    <circle cx="20" cy="20" r="18" fill="var(--gold)"/>
+    <circle cx="20" cy="20" r="13.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+    <text x="20" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Space Grotesk,system-ui,sans-serif">A</text>
+  </symbol>
+</svg>
+
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <section id="login" hidden>
+    <div class="brand">
+      <svg role="img" aria-label="BLOOD CHEXR logo"><use href="#logo"/></svg>
+      <h1>BLOOD CHEXR</h1>
+      <p>Sahi aur bharosemand blood jaanch karwayein</p>
+      <p class="fine ver">Version 4.0.0</p>
+    </div>
+    <div class="card">
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="phone">Mobile number</label>
+          <div class="phone">
+            <span class="cc">+91</span>
+            <input class="input" id="phone" name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10 digit number">
+          </div>
+        </div>
+        <div class="field">
+          <label for="pname">Naam</label>
+          <input class="input" id="pname" name="pname" type="text" autocomplete="name" placeholder="Poora naam">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="age">Age</label>
+            <input class="input" id="age" name="age" type="number" inputmode="numeric" min="1" max="120" placeholder="Saal">
+          </div>
+          <div class="field">
+            <label for="loc">Location</label>
+            <input class="input" id="loc" name="loc" type="text" autocomplete="address-level2" placeholder="Shehar / Area">
+          </div>
+        </div>
+        <div class="field" role="radiogroup" aria-labelledby="gl">
+          <span class="lbl" id="gl">Gender</span>
+          <div class="seg">
+            <input type="radio" name="gender" id="g1" value="Male"><label for="g1">Male</label>
+            <input type="radio" name="gender" id="g2" value="Female"><label for="g2">Female</label>
+            <input type="radio" name="gender" id="g3" value="Other"><label for="g3">Other</label>
+          </div>
+        </div>
+        <p class="err" id="loginErr" role="alert"></p>
+        <button class="btn" type="submit">Login karein</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <section id="app" hidden>
+    <header class="top">
+      <div class="inner">
+        <svg role="img" aria-label="Logo"><use href="#logo"/></svg>
+        <div class="name"><b>BLOOD CHEXR</b><span id="who"></span></div>
+        <button class="link" id="histBtn" type="button">History</button>
+        <button class="link" id="logout" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main id="home">
+      <div class="card">
+        <div class="coin-top">
+          <svg class="coin-ico" role="img" aria-label="Coin"><use href="#coin"/></svg>
+          <div><b id="homeCoins">0</b><span>Aapke coins</span></div>
+        </div>
+        <ul class="rules">
+          <li>&#8377;200 se kam ki booking par 10 coin</li>
+          <li>&#8377;200 ya usse zyada par 20 coin</li>
+          <li>Complete Body Checkup par 50 coin</li>
+          <li>100 coin = &#8377;20 discount</li>
+          <li>20 coin mein 1 spin</li>
+        </ul>
+        <p class="coin-note" id="coinNote" hidden></p>
+      </div>
+
+      <div class="card spin">
+        <div class="sec-h"><h2>Spin karo, jeeto</h2><span>20 coin = 1 spin</span></div>
+        <div class="wheel-box" aria-hidden="true"><div class="wheel" id="wheel"></div></div>
+        <p class="spin-res" id="spinRes" role="status"></p>
+        <button class="btn" id="spinBtn" type="button">Spin karein (20 coin)</button>
+        <p class="fine" id="vouchTxt"></p>
+      </div>
+
+      <div>
+        <div class="sec-h"><h2>Test kiske liye?</h2><span id="forWho"></span></div>
+        <div class="chips" id="members" role="group" aria-label="Patient chunein"></div>
+        <div class="card" id="memForm" hidden>
+          <div class="stack">
+            <h3>Naya member jodein</h3>
+            <div class="field"><label for="mname">Naam</label><input class="input" id="mname" type="text" placeholder="Member ka naam"></div>
+            <div class="row2">
+              <div class="field"><label for="mage">Age</label><input class="input" id="mage" type="number" inputmode="numeric" min="1" max="120" placeholder="Saal"></div>
+              <div class="field" role="radiogroup" aria-labelledby="mgl">
+                <span class="lbl" id="mgl">Gender</span>
+                <div class="seg" style="grid-template-columns:repeat(2,1fr)">
+                  <input type="radio" name="mg" id="mg1" value="Male"><label for="mg1">Male</label>
+                  <input type="radio" name="mg" id="mg2" value="Female"><label for="mg2">Female</label>
+                </div>
+              </div>
+            </div>
+            <p class="err" id="mErr" role="alert"></p>
+            <div class="row2">
+              <button class="btn" id="mSave" type="button">Jodein</button>
+              <button class="btn ghost" id="mCancel" type="button">Raddh karein</button>
+            </div>
+          </div>
+        </div>
+        <button class="link" id="memRemove" type="button" hidden>Is member ko hataein</button>
+      </div>
+
+      <div>
+        <div class="sec-h"><h2>Health packages</h2><span>Ek saath kai jaanchein</span></div>
+        <div id="pkgCard" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+
+      <div>
+        <div class="sec-h"><h2>Sab tests</h2><span id="count"></span></div>
+        <input class="input search" id="q" type="search" placeholder="Test ka naam khojein, jaise sugar, thyroid" aria-label="Test khojein">
+        <div class="chips" id="chips" role="group" aria-label="Test ki category"></div>
+        <ul class="list" id="list"></ul>
+      </div>
+
+      <div class="card contact">
+        <h3>Madad chahiye?</h3>
+        <p class="fine" style="margin:0">Koi sawaal ho to WhatsApp par poochhein: <span class="numshow">+91 92362 71530</span></p>
+        <a class="btn ghost" href="https://wa.me/919236271530" target="_blank" rel="noopener">WhatsApp par chat karein</a>
+      </div>
+      <p class="fine ver">Version 4.0.0</p>
+    </main>
+
+    <section class="review" id="review" hidden>
+      <div class="sec-h"><h2>Aapki booking</h2></div>
+      <div class="card" id="groups"></div>
+
+      <div class="card">
+        <div class="sec-h"><h3>Coupon code</h3></div>
+        <div class="phone">
+          <input class="input" id="cpn" type="text" placeholder="Coupon code likhein" autocapitalize="characters" autocomplete="off" aria-label="Coupon code">
+          <button class="btn" id="cpnApply" type="button">Lagayein</button>
+        </div>
+        <p class="fine" id="cpnMsg" role="status" style="margin-top:8px"></p>
+        <button class="link" id="cpnRemove" type="button" hidden>Coupon hataein</button>
+        <div class="offers" id="offers"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><h3>Aapke coins</h3><span id="coinBal"></span></div>
+        <label class="check"><input type="checkbox" id="useCoins"><span id="useTxt"></span></label>
+        <p class="fine" id="earnTxt" style="margin-top:10px"></p>
+      </div>
+
+      <div class="card" id="vouchCard" hidden>
+        <div class="sec-h"><h3>Spin discount</h3></div>
+        <label class="check"><input type="checkbox" id="useVouch"><span id="vouchUse"></span></label>
+        <p class="fine" style="margin-top:10px">Ek booking par ek hi spin discount lagta hai.</p>
+      </div>
+
+      <div class="card"><div class="rows" id="totals"></div></div>
+
+      <div class="card">
+        <div class="sec-h"><h3>Sample ka samay aur pata</h3></div>
+        <div class="stack">
+          <div class="row2">
+            <div class="field"><label for="bdate">Tarikh</label><input class="input" id="bdate" type="date"></div>
+            <div class="field"><label for="slot">Time slot</label>
+              <select class="input" id="slot">
+                <option value="">Chunein</option>
+                <option>Subah 6 - 8</option>
+                <option>Subah 8 - 10</option>
+                <option>Subah 10 - 12</option>
+                <option>Shaam 4 - 6</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label for="addr">Poora pata</label><textarea class="input" id="addr" rows="3" placeholder="Ghar ka pata, landmark, pin code"></textarea></div>
+          <div class="field"><label for="note">Note (zaruri nahi)</label><input class="input" id="note" type="text" placeholder="Jaise: ghar par bujurg hain"></div>
+          <p class="fine">Khali pet wale tests ke liye subah ka slot chunein.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><h3>Aapki jaankari</h3><button class="link" id="editProf" type="button">Badlein</button></div>
+        <dl class="det" id="det"></dl>
+      </div>
+      <p class="err" id="waErr" role="alert"></p>
+      <a class="btn wa" id="waBtn" href="#" rel="noopener">WhatsApp par booking bhejein</a>
+      <p class="fine">Button dabane par WhatsApp khulega aur booking ka message pehle se likha hoga. Wahan Send dabayein. Booking number: <span class="numshow">+91 92362 71530</span></p>
+      <button class="btn ghost" id="back" type="button">Aur tests jodein</button>
+    </section>
+
+    <section class="review" id="history" hidden>
+      <div class="sec-h"><h2>Meri bookings</h2><span id="histCount"></span></div>
+      <div id="histList" style="display:flex;flex-direction:column;gap:12px"></div>
+      <p class="fine">History sirf is phone ke browser mein save rehti hai.</p>
+      <button class="btn ghost" id="histBack" type="button">Wapas</button>
+    </section>
+
+    <div class="bar" id="bar" hidden>
+      <div class="inner">
+        <div class="sum"><b id="barTotal"></b><span id="barCount"></span></div>
+        <button class="btn" id="goReview" type="button">Booking dekhein</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---- Aap yahin se naam, MRP, packages, coupons aur coin rules badal sakte hain ---- */
+var WHATSAPP = "919236271530";
+var TESTS = [
+  {id:"cbc",  n:"CBC (Complete Blood Count)", d:"Hb, WBC, platelets", p:210},
+  {id:"hb",   n:"Hemoglobin (Hb)", d:"Khoon ki kami", p:90},
+  {id:"esr",  n:"ESR", d:"Sujan / infection ka sanket", p:90},
+  {id:"fbs",  n:"Blood Sugar Fasting", d:"Khali pet", p:60},
+  {id:"ppbs", n:"Blood Sugar PP", d:"Khane ke 2 ghante baad", p:60},
+  {id:"hba1c",n:"HbA1c", d:"3 mahine ka average sugar", p:330},
+  {id:"lipid",n:"Lipid Profile", d:"Cholesterol, triglycerides", p:420},
+  {id:"lft",  n:"LFT (Liver Function Test)", d:"Liver ki jaanch", p:480},
+  {id:"kft",  n:"KFT (Kidney Function Test)", d:"Kidney ki jaanch", p:480},
+  {id:"creat",n:"Serum Creatinine", d:"Kidney", p:150},
+  {id:"uric", n:"Uric Acid", d:"Gout / joints", p:150},
+  {id:"thy",  n:"Thyroid Profile (T3, T4, TSH)", d:"Poora thyroid", p:360},
+  {id:"tsh",  n:"TSH", d:"Thyroid screening", p:210},
+  {id:"vitd", n:"Vitamin D (25-OH)", d:"Haddi aur thakaan", p:840},
+  {id:"b12",  n:"Vitamin B12", d:"Nas aur khoon", p:660},
+  {id:"ca",   n:"Calcium", d:"Haddi", p:180},
+  {id:"iron", n:"Iron Studies", d:"Iron, TIBC, ferritin", p:720},
+  {id:"elec", n:"Electrolytes (Na, K, Cl)", d:"Sodium, potassium", p:360},
+  {id:"urine",n:"Urine Routine", d:"Peshab ki jaanch", p:120},
+  {id:"crp",  n:"CRP", d:"Infection / sujan", p:360},
+  {id:"dengue",n:"Dengue NS1", d:"Dengue bukhar", p:480},
+  {id:"malaria",n:"Malaria Antigen", d:"Malaria", p:300},
+  {id:"widal",n:"Widal (Typhoid)", d:"Typhoid bukhar", p:210}
+];
+var PKGS = [
+  {id:"pkg_complete", n:"Complete Body Checkup", price:1500, big:true,
+   inc:["cbc","esr","fbs","hba1c","lipid","lft","kft","uric","thy","vitd","b12","ca","iron","elec","urine"]},
+  {id:"pkg_diabetes", n:"Diabetes Care Package", price:720,
+   inc:["fbs","ppbs","hba1c","lipid","creat","urine"]},
+  {id:"pkg_thyroid", n:"Thyroid Care Package", price:1080,
+   inc:["thy","cbc","lipid","vitd"]},
+  {id:"pkg_women", n:"Women's Health Package", price:1380,
+   inc:["cbc","thy","vitd","b12","iron","ca","urine"]},
+  {id:"pkg_senior", n:"Senior Citizen Package", price:1800,
+   inc:["cbc","fbs","hba1c","lipid","kft","lft","uric","ca","vitd","thy","urine","elec"]}
+];
+/* Coupon: pct = percent off (max = upar se kitna), flat = seedha rupaye off, min = kam se kam order */
+var COUPONS = {
+  "AJAY10":    {pct:10, max:150, min:500, label:"10% off (max ₹150), ₹500 ya zyada ke order par"},
+  "WELCOME50": {flat:50, min:300, label:"₹50 off, ₹300 ya zyada ke order par"}
+};
+/* Coins: complete package par 50, ₹200 ya zyada par 20, usse kam par 10. 100 coin = ₹20 */
+var COIN_BLOCK = 100, COIN_BLOCK_RS = 20, COIN_BIG_PKG = "pkg_complete";
+/* --------------------------------------------------------------------------------- */
+
+var $ = function(id){return document.getElementById(id)};
+var inr = function(n){return "₹" + n.toLocaleString("en-IN")};
+function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e }
+
+var byId = {}; TESTS.forEach(function(t){byId[t.id]=t});
+var pkgById = {}; PKGS.forEach(function(p){
+  p.mrp = p.inc.reduce(function(s,i){return s + byId[i].p},0);
+  pkgById[p.id] = p;
+});
+var CATS = [["all","Sab"],["basic","Basic"],["sugar","Sugar"],["thyroid","Thyroid"],["organ","Liver / Kidney"],["vit","Vitamins"],["fever","Bukhar"]];
+var CAT = {cbc:"basic",hb:"basic",esr:"basic",urine:"basic",elec:"basic",fbs:"sugar",ppbs:"sugar",hba1c:"sugar",thy:"thyroid",tsh:"thyroid",
+  lft:"organ",kft:"organ",creat:"organ",uric:"organ",lipid:"organ",vitd:"vit",b12:"vit",ca:"vit",iron:"vit",
+  dengue:"fever",malaria:"fever",widal:"fever",crp:"fever"};
+var FAST = {fbs:"Khali pet 8-10 ghante",lipid:"Khali pet 10-12 ghante",iron:"Khali pet 8-12 ghante"};
+function pkgFast(p){
+  if(p.inc.indexOf("lipid")>-1) return "Khali pet 10-12 ghante";
+  if(p.inc.indexOf("iron")>-1 || p.inc.indexOf("fbs")>-1) return "Khali pet 8-12 ghante";
+  return "";
+}
+
+var cart = {};          // memberId -> { itemId: {n,p} }
+var cur = "self";       // abhi kis member ke liye tests chun rahe hain
+var cat = "all";
+var coupon = "";        // laga hua coupon code
+var cpnText = "";       // coupon ka error / note
+var coinsOn = false;
+var profile = null;
+
+/* ---------- storage ---------- */
+function load(){ try{ var r=localStorage.getItem("abt_profile"); return r?JSON.parse(r):null }catch(e){return null} }
+function save(p){ try{ localStorage.setItem("abt_profile",JSON.stringify(p)) }catch(e){} }
+function clearProfile(){ try{ localStorage.removeItem("abt_profile") }catch(e){} }
+function loadMembers(){ try{ var r=localStorage.getItem("abt_members_"+profile.phone); return r?JSON.parse(r):[] }catch(e){return []} }
+function saveMembers(){ try{ localStorage.setItem("abt_members_"+profile.phone, JSON.stringify(profile.members||[])) }catch(e){} }
+function getCoins(){ try{ var v=parseInt(localStorage.getItem("abt_coins_"+profile.phone),10); return isNaN(v)?0:v }catch(e){return 0} }
+function setCoins(n){ try{ localStorage.setItem("abt_coins_"+profile.phone, String(Math.max(0,n))) }catch(e){} }
+
+/* ---------- members ---------- */
+function members(){
+  return [{id:"self",name:profile.name,age:profile.age,gender:profile.gender,self:true}].concat(profile.members||[]);
+}
+function memberOf(id){ var a=members(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i] } return a[0] }
+function firstName(n){ return String(n).split(" ")[0] }
+function memCart(id){ return cart[id] || (cart[id] = {}) }
+function itemsOf(mid){ return Object.keys(cart[mid]||{}).length }
+function itemCount(){ return Object.keys(cart).reduce(function(s,m){return s+itemsOf(m)},0) }
+function subtotal(){
+  var s=0; Object.keys(cart).forEach(function(m){ var c=cart[m]; Object.keys(c).forEach(function(i){ s+=c[i].p }) });
+  return s;
+}
+function hasBigPkg(){ return Object.keys(cart).some(function(m){ return !!cart[m][COIN_BIG_PKG] }) }
+
+function renderMembers(){
+  var box = $("members"); box.textContent = "";
+  members().forEach(function(m){
+    var b = el("button","chip"); b.type="button"; b.setAttribute("data-mid",m.id);
+    b.setAttribute("aria-pressed", String(cur===m.id));
+    var n = itemsOf(m.id);
+    b.textContent = (m.self ? "Aap (" + firstName(m.name) + ")" : m.name) + (n ? " • " + n : "");
+    box.appendChild(b);
+  });
+  if((profile.members||[]).length < 5){
+    var a = el("button","chip addm","+ Member jodein"); a.type="button"; a.setAttribute("data-add","1"); box.appendChild(a);
+  }
+  var m = memberOf(cur);
+  $("forWho").textContent = m.self ? "Aapke liye" : m.name + " ke liye";
+  $("memRemove").hidden = cur==="self";
+}
+$("members").addEventListener("click",function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  if(b.getAttribute("data-add")){ $("memForm").hidden = false; $("mname").focus(); return }
+  cur = b.getAttribute("data-mid"); renderMembers(); renderPkgs(); renderList();
+});
+$("mCancel").addEventListener("click",function(){ $("memForm").hidden = true; $("mErr").textContent="" });
+$("mSave").addEventListener("click",function(){
+  var name=$("mname").value.trim(), age=parseInt($("mage").value,10);
+  var g = document.querySelector('input[name="mg"]:checked');
+  if(name.length<2){ $("mErr").textContent="Member ka naam likhein."; return }
+  if(!(age>=1 && age<=120)){ $("mErr").textContent="Sahi age daalein (1 se 120)."; return }
+  if(!g){ $("mErr").textContent="Gender chunein."; return }
+  var id = "m" + Date.now().toString(36);
+  profile.members = (profile.members||[]).concat([{id:id,name:name,age:age,gender:g.value}]);
+  saveMembers(); cur = id;
+  $("mErr").textContent=""; $("mname").value=""; $("mage").value=""; g.checked=false; $("memForm").hidden=true;
+  renderAll();
+});
+$("memRemove").addEventListener("click",function(){
+  var id = cur; if(id==="self") return;
+  profile.members = (profile.members||[]).filter(function(m){return m.id!==id});
+  delete cart[id]; saveMembers(); cur = "self"; renderAll();
+});
+
+/* ---------- view switching ---------- */
+function show(view){
+  $("login").hidden = view!=="login";
+  $("app").hidden = view==="login";
+  if(view!=="login"){
+    $("home").hidden = view!=="home";
+    $("review").hidden = view!=="review";
+    $("history").hidden = view!=="history";
+    refreshBar();
+  }
+  window.scrollTo(0,0);
+}
+
+/* ---------- login ---------- */
+$("phone").addEventListener("input",function(e){ e.target.value = e.target.value.replace(/\D/g,"").slice(0,10) });
+$("loginForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var f = e.target, err = $("loginErr");
+  var phone=f.phone.value.trim(), name=f.pname.value.trim(), age=parseInt(f.age.value,10), loc=f.loc.value.trim();
+  var g = f.querySelector('input[name="gender"]:checked');
+  if(!/^[6-9]\d{9}$/.test(phone)){ err.textContent="Sahi 10 digit mobile number daalein."; f.phone.focus(); return }
+  if(name.length<2){ err.textContent="Apna naam likhein."; f.pname.focus(); return }
+  if(!(age>=1 && age<=120)){ err.textContent="Sahi age daalein (1 se 120)."; f.age.focus(); return }
+  if(loc.length<2){ err.textContent="Apni location likhein."; f.loc.focus(); return }
+  if(!g){ err.textContent="Gender chunein."; return }
+  err.textContent="";
+  profile = {phone:phone,name:name,age:age,loc:loc,gender:g.value,addr:(profile && profile.addr) || ""};
+  save(profile); enter();
+});
+function enter(){
+  profile.members = loadMembers();
+  cur = "self";
+  $("who").textContent = profile.name + " • +91 " + profile.phone;
+  renderAll();
+  show("home");
+}
+$("logout").addEventListener("click",function(){
+  clearProfile(); profile=null; cart={}; cur="self"; coupon=""; cpnText=""; coinsOn=false; voucherOn=true; $("spinRes").textContent="";
+  renderPkgs(); renderList();
+  $("loginForm").reset();
+  $("loginForm").querySelector(".btn").textContent = "Login karein";
+  $("addr").value = ""; $("note").value = ""; $("slot").value = ""; $("cpn").value = "";
+  show("login");
+});
+
+/* ---------- packages ---------- */
+function renderPkgs(){
+  var c = memCart(cur);
+  $("pkgCard").innerHTML = PKGS.map(function(P){
+    var on = !!c[P.id], f = pkgFast(P);
+    var li = P.inc.map(function(i){return "<li>"+byId[i].n+"</li>"}).join("");
+    return '<div class="pkg'+(P.big?' big':'')+'">'+
+      (P.big?'<span class="tag">Best value</span>':'')+
+      '<h3>'+P.n+'</h3>'+
+      (f?'<div><span class="fast" style="margin-left:0">'+f+'</span></div>':'')+
+      '<p class="incl">'+P.inc.length+' jaanchein ek package mein</p>'+
+      '<details><summary>Kaun kaun si jaanch shamil hai</summary><ul>'+li+'</ul></details>'+
+      '<div class="price-row"><div><span class="price">'+inr(P.price)+'</span><span class="mrp">MRP '+inr(P.mrp)+'</span><div class="save">Aap bachate hain '+inr(P.mrp-P.price)+'</div></div>'+
+      '<button class="add" data-pkg="'+P.id+'" type="button" aria-pressed="'+on+'" aria-label="'+P.n+' '+(on?"hataein":"jodein")+'">'+(on?"Added":"Add")+'</button></div></div>';
+  }).join("");
+}
+$("pkgCard").addEventListener("click",function(e){
+  var b = e.target.closest("button[data-pkg]"); if(!b) return;
+  var P = pkgById[b.getAttribute("data-pkg")]; toggle(P.id,P.n,P.price);
+});
+
+/* ---------- tests ---------- */
+function renderChips(){
+  $("chips").innerHTML = CATS.map(function(c){
+    return '<button class="chip" type="button" data-cat="'+c[0]+'" aria-pressed="'+(cat===c[0])+'">'+c[1]+'</button>';
+  }).join("");
+}
+$("chips").addEventListener("click",function(e){
+  var b = e.target.closest("button[data-cat]"); if(!b) return;
+  cat = b.getAttribute("data-cat"); renderChips(); renderList();
+});
+function renderList(){
+  var q = $("q").value.trim().toLowerCase();
+  var c = memCart(cur);
+  var rows = TESTS.filter(function(t){ return (cat==="all" || CAT[t.id]===cat) && (!q || (t.n+" "+t.d).toLowerCase().indexOf(q)>-1) });
+  $("count").textContent = rows.length + " tests";
+  if(!rows.length){ $("list").innerHTML='<li class="empty">Is naam ka test nahi mila. Doosra naam try karein.</li>'; return }
+  $("list").innerHTML = rows.map(function(t){
+    var on = !!c[t.id];
+    return '<li><div class="t-info"><b>'+t.n+'</b><small>'+t.d+'</small>'+(FAST[t.id]?'<br><span class="fast" style="margin-left:0">'+FAST[t.id]+'</span>':'')+'</div>'+
+      '<div class="t-price">'+inr(t.p)+'<small>MRP</small></div>'+
+      '<button class="add" data-id="'+t.id+'" type="button" aria-pressed="'+on+'" aria-label="'+t.n+' '+(on?"hataein":"jodein")+'">'+(on?"Added":"Add")+'</button></li>';
+  }).join("");
+}
+$("list").addEventListener("click",function(e){
+  var b = e.target.closest("button[data-id]"); if(!b) return;
+  var t = byId[b.getAttribute("data-id")]; toggle(t.id,t.n,t.p);
+});
+$("q").addEventListener("input",renderList);
+
+function toggle(id,n,p){
+  var c = memCart(cur);
+  if(c[id]) delete c[id]; else c[id] = {n:n,p:p};
+  renderMembers(); renderPkgs(); renderList(); refreshBar();
+}
+function refreshBar(){
+  var n = itemCount();
+  $("bar").hidden = $("home").hidden || n===0;
+  $("barTotal").textContent = inr(subtotal());
+  $("barCount").textContent = n + (n===1?" item":" items") + " chune hain";
+}
+function renderCoinsHome(){ if(!spinning) $("homeCoins").textContent = getCoins() }
+function renderAll(){
+  renderMembers(); renderPkgs(); renderChips(); renderList(); renderCoinsHome(); renderSpin(); refreshBar();
+}
+
+/* ---------- coins, coupon, totals ---------- */
+function coinsFor(sub,big){ return big ? 50 : (sub>=200 ? 20 : 10) }
+function couponDiscount(sub){
+  if(!coupon) return 0;
+  var c = COUPONS[coupon];
+  if(!c || sub < c.min){ coupon = ""; cpnText = "Order kam hone se coupon hat gaya."; return 0 }
+  var d = c.pct ? Math.min(Math.round(sub*c.pct/100), c.max || 1e9) : c.flat;
+  return Math.min(d, sub);
+}
+function calc(){
+  var sub = subtotal();
+  var cp = couponDiscount(sub);
+  var after = sub - cp;
+  var vd = voucherOn ? Math.min(bestVouch(), after) : 0;
+  var voucher = vd ? bestVouch() : 0;
+  after -= vd;
+  var bal = getCoins();
+  var byBal = Math.floor(bal/COIN_BLOCK)*COIN_BLOCK;
+  var byAmt = Math.floor(after/COIN_BLOCK_RS)*COIN_BLOCK;
+  var avail = Math.max(0, Math.min(byBal,byAmt));
+  var use = (coinsOn && avail>0) ? avail : 0;
+  var cd = use/COIN_BLOCK*COIN_BLOCK_RS;
+  return {sub:sub, cp:cp, vd:vd, voucher:voucher, cd:cd, use:use, avail:avail, bal:bal, total:after-cd, earn:coinsFor(sub,hasBigPkg())};
+}
+
+function renderReview(){
+  if(itemCount()===0){ show("home"); return }
+  var g = $("groups"); g.textContent = "";
+  members().forEach(function(m){
+    var c = cart[m.id] || {}, ids = Object.keys(c); if(!ids.length) return;
+    var wrap = el("div","grp");
+    var h = el("div","grp-h");
+    h.appendChild(el("b","", m.name + (m.self ? " (Aap)" : "")));
+    h.appendChild(el("span","", m.age + " saal • " + m.gender));
+    wrap.appendChild(h);
+    var ul = el("ul","items");
+    ids.forEach(function(i){
+      var li = el("li");
+      li.appendChild(el("span","n", c[i].n));
+      li.appendChild(el("span","p", inr(c[i].p)));
+      var b = el("button","","×"); b.type="button";
+      b.setAttribute("data-mid",m.id); b.setAttribute("data-id",i); b.setAttribute("aria-label",c[i].n+" hataein");
+      li.appendChild(b); ul.appendChild(li);
+    });
+    wrap.appendChild(ul); g.appendChild(wrap);
+  });
+
+  var c = calc();
+
+  /* coupon */
+  $("cpnMsg").textContent = cpnText || (coupon ? "Coupon " + coupon + " laga: " + inr(c.cp) + " ki bachat." : "");
+  $("cpnRemove").hidden = !coupon;
+  var of = $("offers"); of.textContent = "";
+  Object.keys(COUPONS).forEach(function(code){
+    var o = el("div","offer");
+    var t = el("div"); t.appendChild(el("b","",code)); t.appendChild(el("small","",COUPONS[code].label));
+    var b = el("button","","Lagayein"); b.type="button"; b.setAttribute("data-code",code);
+    o.appendChild(t); o.appendChild(b); of.appendChild(o);
+  });
+
+  /* coins */
+  $("coinBal").textContent = c.bal + " coins";
+  var cb = $("useCoins");
+  cb.disabled = c.avail===0; cb.checked = c.use>0;
+  $("useTxt").textContent = c.avail>0
+    ? c.avail + " coins use karein (" + inr(c.avail/COIN_BLOCK*COIN_BLOCK_RS) + " discount)"
+    : "Discount ke liye kam se kam 100 coin chahiye.";
+  $("earnTxt").textContent = "Is booking par aapko " + c.earn + " coin milenge.";
+
+  /* spin discount */
+  var bv = bestVouch();
+  $("vouchCard").hidden = !bv;
+  $("useVouch").checked = voucherOn && bv>0;
+  $("vouchUse").textContent = inr(bv) + " ka spin discount lagayein";
+
+  /* totals */
+  var t = $("totals"); t.textContent = "";
+  function row(label,val,cls){ var r = el("div","r"+(cls?" "+cls:"")); r.appendChild(el("span","",label)); r.appendChild(el("span","",val)); t.appendChild(r) }
+  row("Subtotal (MRP)", inr(c.sub));
+  if(c.cp) row("Coupon " + coupon, "- " + inr(c.cp), "ok");
+  if(c.vd) row("Spin discount", "- " + inr(c.vd), "ok");
+  if(c.use) row("Coins (" + c.use + ")", "- " + inr(c.cd), "ok");
+  var tot = el("div","total"); tot.appendChild(el("span","","Total dena hai")); tot.appendChild(el("span","",inr(c.total)));
+  t.appendChild(tot);
+
+  /* profile details */
+  var d = $("det"); d.textContent = "";
+  [["Naam",profile.name],["Mobile","+91 "+profile.phone],["Age",profile.age+" saal"],["Gender",profile.gender],["Location",profile.loc]].forEach(function(r){
+    d.appendChild(el("dt","",r[0])); d.appendChild(el("dd","",r[1]));
+  });
+  initSlot(); buildWa();
+}
+$("groups").addEventListener("click",function(e){
+  var b = e.target.closest("button[data-id]"); if(!b) return;
+  var mid = b.getAttribute("data-mid");
+  if(cart[mid]) delete cart[mid][b.getAttribute("data-id")];
+  renderAll(); renderReview();
+});
+$("cpnApply").addEventListener("click",function(){ applyCoupon($("cpn").value) });
+$("cpn").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); applyCoupon($("cpn").value) } });
+$("offers").addEventListener("click",function(e){
+  var b = e.target.closest("button[data-code]"); if(!b) return;
+  applyCoupon(b.getAttribute("data-code"));
+});
+$("cpnRemove").addEventListener("click",function(){ coupon=""; cpnText=""; $("cpn").value=""; renderReview() });
+function applyCoupon(raw){
+  var code = String(raw).trim().toUpperCase(), c = COUPONS[code];
+  if(!c){ cpnText = "Ye coupon sahi nahi hai."; coupon = "" }
+  else if(subtotal() < c.min){ cpnText = "Is coupon ke liye kam se kam " + inr(c.min) + " ka order chahiye."; coupon = "" }
+  else { coupon = code; cpnText = ""; $("cpn").value = code }
+  renderReview();
+}
+$("useCoins").addEventListener("change",function(e){ coinsOn = e.target.checked; renderReview() });
+
+/* ---------- booking details + WhatsApp ---------- */
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function fmtDate(v){
+  var p = v.split("-");
+  return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+}
+function initSlot(){
+  var d = $("bdate"); d.min = todayStr();
+  if(!d.value || d.value < d.min) d.value = todayStr();
+  if(!$("addr").value && profile && profile.addr) $("addr").value = profile.addr;
+}
+function buildWa(){
+  if(!profile) return;
+  var c = calc();
+  var lines = ["*Nayi Blood Test Booking*","BLOOD CHEXR","",
+    "Naam: "+profile.name,"Mobile: +91 "+profile.phone,"Age: "+profile.age,"Gender: "+profile.gender,"Location: "+profile.loc,"",
+    "Tarikh: "+($("bdate").value ? fmtDate($("bdate").value) : "-"),
+    "Time slot: "+($("slot").value || "-"),
+    "Pata: "+($("addr").value.trim() || "-")];
+  var note = $("note").value.trim(); if(note) lines.push("Note: "+note);
+  var k = 0;
+  members().forEach(function(m){
+    var cc = cart[m.id] || {}, ids = Object.keys(cc); if(!ids.length) return;
+    k++;
+    lines.push("", "*Patient "+k+": "+m.name+"* ("+m.age+" saal, "+m.gender+")");
+    ids.forEach(function(i,j){ lines.push((j+1)+". "+cc[i].n+" - "+inr(cc[i].p)) });
+  });
+  lines.push("","Subtotal (MRP): "+inr(c.sub));
+  if(c.cp) lines.push("Coupon "+coupon+": - "+inr(c.cp));
+  if(c.vd) lines.push("Spin discount: - "+inr(c.vd));
+  if(c.use) lines.push("Coins use kiye: "+c.use+" (- "+inr(c.cd)+")");
+  lines.push("*Total dena hai: "+inr(c.total)+"*");
+  lines.push("","Coins milenge: "+c.earn,"Coin balance (booking se pehle): "+c.bal);
+  $("waBtn").href = "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(lines.join("\n"));
+}
+["bdate","slot","addr","note"].forEach(function(id){
+  $(id).addEventListener("input",buildWa); $(id).addEventListener("change",buildWa);
+});
+$("editProf").addEventListener("click",function(){
+  var f = $("loginForm");
+  f.phone.value = profile.phone; f.pname.value = profile.name; f.age.value = profile.age; f.loc.value = profile.loc;
+  var r = f.querySelector('input[name="gender"][value="'+profile.gender+'"]'); if(r) r.checked = true;
+  f.querySelector(".btn").textContent = "Save karein";
+  show("login");
+});
+$("goReview").addEventListener("click",function(){ renderReview(); show("review") });
+$("back").addEventListener("click",function(){ show("home") });
+
+/* ---------- history ---------- */
+function hKey(){ return "abt_history_" + (profile ? profile.phone : "") }
+function loadHist(){ try{ var r=localStorage.getItem(hKey()); return r?JSON.parse(r):[] }catch(e){return []} }
+function addHist(c){
+  var groups = [];
+  members().forEach(function(m){
+    var cc = cart[m.id] || {}, ids = Object.keys(cc); if(!ids.length) return;
+    groups.push({mid:m.id, name:m.name, items:ids.map(function(i){return {id:i,n:cc[i].n,p:cc[i].p}})});
+  });
+  var list = loadHist();
+  list.unshift({t:Date.now(), date:$("bdate").value, slot:$("slot").value, groups:groups,
+    sub:c.sub, vd:c.vd, code:c.cp?coupon:"", cp:c.cp, used:c.use, cd:c.cd, earn:c.earn, total:c.total});
+  try{ localStorage.setItem(hKey(), JSON.stringify(list.slice(0,50))) }catch(e){}
+}
+function idByName(n){
+  for(var i=0;i<PKGS.length;i++){ if(PKGS[i].n===n) return PKGS[i].id }
+  for(var j=0;j<TESTS.length;j++){ if(TESTS[j].n===n) return TESTS[j].id }
+  return null;
+}
+function rebook(h){
+  var ids = members().map(function(m){return m.id});
+  cart = {}; coupon = ""; cpnText = ""; coinsOn = false;
+  (h.groups || [{mid:"self",items:h.items||[]}]).forEach(function(gr){
+    var target = ids.indexOf(gr.mid)>-1 ? gr.mid : "self";
+    gr.items.forEach(function(it){
+      var id = it.id || idByName(it.n);
+      if(id && pkgById[id]) memCart(target)[id] = {n:pkgById[id].n,p:pkgById[id].price};
+      else if(id && byId[id]) memCart(target)[id] = {n:byId[id].n,p:byId[id].p};
+    });
+  });
+  cur = "self"; renderAll(); show("home");
+}
+function renderHist(){
+  var list = loadHist(), box = $("histList"); box.textContent = "";
+  $("histCount").textContent = list.length ? list.length + " bookings" : "";
+  if(!list.length){
+    box.appendChild(el("div","card empty","Abhi koi booking nahi hai. Booking bhejne ke baad yahan dikhegi."));
+    return;
+  }
+  list.forEach(function(h){
+    var card = el("div","card");
+    var head = el("div","sec-h");
+    head.appendChild(el("b","", new Date(h.t).toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"})));
+    head.appendChild(el("b","", inr(h.total)));
+    card.appendChild(head);
+    if(h.date && h.slot) card.appendChild(el("p","visit","Sample: " + fmtDate(h.date) + " • " + h.slot));
+    var groups = h.groups || [{name:"",items:h.items||[]}];
+    groups.forEach(function(gr){
+      if(groups.length>1) card.appendChild(el("b","", gr.name));
+      var ul = el("ul","items");
+      gr.items.forEach(function(it){
+        var li = el("li");
+        li.appendChild(el("span","n", it.n)); li.appendChild(el("span","p", inr(it.p)));
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    });
+    if(h.earn || h.used){
+      card.appendChild(el("p","hcoin","Coins: +" + (h.earn||0) + (h.used ? " mile, " + h.used + " use kiye" : " mile")));
+    }
+    var rb = el("button","btn ghost rebook","Dobara book karein"); rb.type="button";
+    rb.addEventListener("click",function(){ rebook(h) });
+    card.appendChild(rb); box.appendChild(card);
+  });
+}
+$("histBtn").addEventListener("click",function(){ renderHist(); show("history") });
+$("histBack").addEventListener("click",function(){ show("home") });
+
+/* ---------- booking bhejna ---------- */
+$("waBtn").addEventListener("click",function(e){
+  var err = $("waErr"), bad = "";
+  if(!$("bdate").value || $("bdate").value < todayStr()){ bad = "Aaj ya aage ki tarikh chunein."; $("bdate").focus() }
+  else if(!$("slot").value){ bad = "Time slot chunein."; $("slot").focus() }
+  else if($("addr").value.trim().length < 8){ bad = "Sample lene ke liye poora pata likhein."; $("addr").focus() }
+  if(bad){ e.preventDefault(); err.textContent = bad; return }
+  err.textContent = "";
+  var c = calc();
+  profile.addr = $("addr").value.trim(); save(profile);
+  buildWa(); addHist(c);
+  setCoins(c.bal - c.use + c.earn);
+  if(c.voucher) useUpVouch(c.voucher);
+  setTimeout(function(){
+    cart = {}; coupon = ""; cpnText = ""; coinsOn = false; voucherOn = true; cur = "self";
+    $("note").value = ""; $("slot").value = ""; $("cpn").value = "";
+    renderAll(); show("home");
+    var n = $("coinNote"); n.hidden = false;
+    n.textContent = "Pichli booking par " + c.earn + " coin mile" + (c.use ? " aur " + c.use + " coin use hue." : ".");
+  }, 150);
+});
+
+/* ---------- spin wheel ---------- */
+var SPIN_COST = 20;
+/* t: "rs" = rupaye ki chhoot, "coin" = coins. Sabka chance barabar hai. Kram wheel ke hisson jaisa hai. */
+var PRIZES = [{t:"rs",v:19},{t:"coin",v:20},{t:"rs",v:29},{t:"coin",v:30},{t:"rs",v:39},{t:"coin",v:40},{t:"rs",v:50},{t:"coin",v:50}];
+var spinning = false, angle = 0, voucherOn = true;
+function loadVouch(){ try{ var r=localStorage.getItem("abt_vouchers_"+profile.phone); return r?JSON.parse(r):[] }catch(e){return []} }
+function saveVouch(a){ try{ localStorage.setItem("abt_vouchers_"+profile.phone, JSON.stringify(a)) }catch(e){} }
+function bestVouch(){ var a=loadVouch(); return a.length ? Math.max.apply(null,a) : 0 }
+function useUpVouch(v){ var a=loadVouch(), i=a.indexOf(v); if(i>-1){ a.splice(i,1); saveVouch(a) } }
+PRIZES.forEach(function(p,i){
+  var s = el("span","", p.t==="rs" ? inr(p.v)+" off" : p.v+" coin");
+  s.style.transform = "rotate("+(i*45+22.5)+"deg) translateY(-78px)";
+  $("wheel").appendChild(s);
+});
+function renderSpin(){
+  if(!profile || spinning) return;
+  var bal = getCoins(), a = loadVouch();
+  $("spinBtn").disabled = bal < SPIN_COST;
+  $("spinBtn").textContent = bal < SPIN_COST ? "Spin ke liye "+SPIN_COST+" coin chahiye" : "Spin karein ("+SPIN_COST+" coin)";
+  $("vouchTxt").textContent = a.length ? "Aapke discount: " + a.map(inr).join(", ") + ". Booking par use karein." : "";
+}
+$("spinBtn").addEventListener("click",function(){
+  if(spinning || getCoins() < SPIN_COST) return;
+  var i = Math.floor(Math.random()*PRIZES.length), p = PRIZES[i], who = profile.phone;
+  /* inaam pehle save hota hai, taaki beech mein page band ho to bhi na khoye */
+  setCoins(getCoins() - SPIN_COST + (p.t==="coin" ? p.v : 0));
+  if(p.t==="rs") saveVouch(loadVouch().concat([p.v]));
+  spinning = true; $("spinBtn").disabled = true; $("spinRes").textContent = "";
+  var stop = 360 - (i*45+22.5);
+  angle += 1800 + ((stop - angle%360) + 360) % 360;
+  $("wheel").style.transform = "rotate("+angle+"deg)";
+  var wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 100 : 4100;
+  setTimeout(function(){
+    spinning = false;
+    if(!profile || profile.phone!==who) return;
+    $("spinRes").textContent = p.t==="rs" ? "Badhai! "+inr(p.v)+" ki chhoot mili." : "Badhai! "+p.v+" coin mile.";
+    renderCoinsHome(); renderSpin();
+  }, wait);
+});
+$("useVouch").addEventListener("change",function(e){ voucherOn = e.target.checked; renderReview() });
+
+/* ---------- start ---------- */
+renderChips(); renderPkgs(); renderList();
+profile = load();
+if(profile && profile.phone){ enter() } else { show("login") }
+</script>
+
+</body></html>
